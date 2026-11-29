@@ -1,4 +1,4 @@
-# AI Notebook — Study Tutor (Session 3)
+# AI Notebook — Study Tutor (Session 4)
 
 A Streamlit Study Tutor that answers from **your documents** with RAG
 (Retrieval-Augmented Generation), built on Google Gemini, LangChain and Chroma.
@@ -12,6 +12,7 @@ A Streamlit Study Tutor that answers from **your documents** with RAG
 - Three chunking strategies to compare: Character, Recursive, Agentic (LLM)
 - Source chips open a preview of the exact chunk the answer used
 - Developer trace shows the search question, the retrieved chunks and the prompt context
+- Session 4: optional tool-using agent mode with LangChain tools, grounded answers, safety limits, and a developer trace
 
 - Session 3:Multimodal RAG improves performance by using diverse data sources, enabling better understanding and more accurate responses.
 
@@ -48,6 +49,9 @@ src/llm/chat.py         Session 1: Gemini chat + streaming (used when RAG is off
 src/ui/theme.py         Dark theme CSS
 src/ui/components.py    Source chips, preview pane, developer trace
 src/ui/helpers.py       Small pure UI helpers (unit tested)
+src/agents/
+  agent.py              Session 4: manual Gemini loop with safety and tracing
+  tools.py              Session 4: LangChain document tools and Gemini schemas
 src/rag/
   1_ingestion_pipeline.py                Step 1  load_documents (uploaded files), split_documents, create_vector_store
   2_retrieval_pipeline.py                Step 2  retrieve
@@ -60,6 +64,47 @@ src/rag/
 data/sample_docs/       Sample course (4 chapters on matrices, French)
 docs/session-2.md       Learner guide for this session
 ```
+
+## Session 4 — Tool-using Study Tutor Agent
+
+The optional Agent mode in the Streamlit app uses LangChain `StructuredTool` wrappers
+for document search, tables, figures, quizzes, and page evidence. Gemini selects tools,
+while the app validates and runs each call manually. The agent preserves Gemini's
+original function-call content, blocks repeated calls, bounds tool payloads, and uses
+`I couldn't find that in your documents.` when retrieval yields no relevant evidence.
+
+The quiz and page-summary tools return evidence only; Gemini composes the final response
+from that evidence. Agent mode uses the multimodal PDF index, so create it before asking
+questions:
+
+```bash
+python src/rag/multimodal/0_make_sample_pdf.py
+python src/rag/multimodal/1_parse_pdf.py
+python src/rag/multimodal/2_caption_images.py
+python src/rag/multimodal/4_mm_ingestion_pipeline.py
+streamlit run app.py
+```
+
+In the app, open **Advanced**, enable **Agent mode (Session 4)**, and enable **Developer
+trace** to inspect model turns, tool decisions, arguments, results, and timings.
+
+Optional agent settings go in `.env`:
+
+```dotenv
+MAX_AGENT_STEPS=8
+MAX_TOOL_PAYLOAD_CHARS=12000
+MIN_EVIDENCE_SCORE=0.25
+```
+
+Run the offline agent and application tests with `pytest -q`. The eight-case live
+evaluation makes Gemini API calls and requires the prepared multimodal index:
+
+```bash
+python tests/run_session4_eval.py
+```
+
+List the evaluation cases without calling Gemini with `python tests/run_session4_eval.py --list`.
+
 ## Multimodal RAG Study Tutor (branch `feature/multimodal-rag`)
 
 `src/rag/multimodal/` = numbered lesson scripts + `shared/` (the code they all use).
