@@ -14,7 +14,6 @@ A Streamlit Study Tutor that answers from **your documents** with RAG
 - Developer trace shows the search question, the retrieved chunks and the prompt context
 
 - Session 3:Multimodal RAG improves performance by using diverse data sources, enabling better understanding and more accurate responses.
-
   - Enhances contextual understanding by combining textual and non textual data.
   - Improves content generation with richer, more relevant and engaging outputs.
   - Increases accuracy by retrieving and using information from multiple sources
@@ -60,7 +59,8 @@ src/rag/
 data/sample_docs/       Sample course (4 chapters on matrices, French)
 docs/session-2.md       Learner guide for this session
 ```
-## Multimodal RAG Study Tutor (branch `feature/multimodal-rag`)
+
+## Multimodal RAG Study Tutor
 
 `src/rag/multimodal/` = numbered lesson scripts + `shared/` (the code they all use).
 Search the summary, send the original.
@@ -75,16 +75,12 @@ Search the summary, send the original.
 | 5 | `5_mm_retrieval_pipeline.py` | filters + rank fusion | `shared/rag.py` (retrieve, rrf) |
 | 6 | `6_mm_answer_generation.py` | text + image prompt, 3 modes | `shared/rag.py` (parts), `shared/tutor.py` |
 | 7 | `7_mm_history_aware_generation.py` | tutor chat, image questions, /quiz | `shared/tutor.py` |
-| 8 | `pages/1_Multimodal_RAG.py` | Streamlit Study Tutor page | `shared/tutor.py` |
+| 8 | `scripts/1_Multimodal_RAG.py` | Streamlit Study Tutor page | `shared/tutor.py` |
 
-```bash
-git checkout -b feature/multimodal-rag
-pip install -r requirements.txt -r requirements-multimodal.txt   # + GEMINI_API_KEY in .env
-python src/rag/multimodal/0_make_sample_pdf.py && python src/rag/multimodal/1_parse_pdf.py
-python src/rag/multimodal/2_caption_images.py && python src/rag/multimodal/4_mm_ingestion_pipeline.py
-python src/rag/multimodal/6_mm_answer_generation.py -q "Which quarter had the highest solar output?" --mode text
-python src/rag/multimodal/6_mm_answer_generation.py -q "Which quarter had the highest solar output?"
-python src/rag/multimodal/7_mm_history_aware_generation.py     # /quiz solar, /image path question
-streamlit run app.py                                            # page: Study Tutor
-pytest tests/test_multimodal.py -v
-```
+The multimodal dependencies are already in `requirements.txt` (`sentence-transformers`,
+which pulls in torch, is only needed for step 3 and the `--clip` flags). Set `GEMINI_API_KEY`
+in `.env`. A prebuilt index is committed in `src/rag/storage/multimodal/`, so you can skip
+straight to steps 6-8 or rebuild it with steps 0-4.
+
+Run the page with `streamlit run scripts/1_Multimodal_RAG.py` and the tests with
+`pytest tests/test_multimodal.py -v`. Each script's docstring has its own `Run:` line.
