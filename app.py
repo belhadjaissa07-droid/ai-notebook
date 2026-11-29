@@ -6,7 +6,13 @@ from typing import Any
 
 import streamlit as st
 
-from src.ui.components import render_answer_extras, render_preview_pane, render_trace_panel
+from src.agents.agent import AgentRunResult, run_agent
+from src.ui.components import (
+    render_agent_trace_panel,
+    render_answer_extras,
+    render_preview_pane,
+    render_trace_panel,
+)
 from src.llm import DEFAULT_MODEL, chat_stream
 from src.rag import (
     CHUNKING_STRATEGIES,
@@ -112,9 +118,19 @@ def render_history_message(index: int, message: dict[str, Any]) -> None:
     with st.chat_message(message["role"]):
         st.markdown(message["content"])
         if message["role"] == "assistant":
-            render_answer_extras(message, key_prefix=f"hist_{index}")
+            if message.get("agent_status") == "provider_error":
+                st.error(f"Agent provider error: {message['agent_error']}")
+            elif message.get("agent_status") == "step_limit":
+                st.warning(message["agent_error"])
+            elif message.get("agent_status") == "invalid_response":
+                st.error(message["agent_error"])
+            if message.get("agent_trace") is None:
+                render_answer_extras(message, key_prefix=f"hist_{index}")
             if show_trace:
-                render_trace_panel(message)
+                if message.get("agent_trace") is not None:
+                    render_agent_trace_panel(message)
+                else:
+                    render_trace_panel(message)
 
 
 def run_chat_turn(prompt: str) -> None:
@@ -126,8 +142,22 @@ def run_chat_turn(prompt: str) -> None:
     with st.chat_message("assistant"):
         thinking = st.empty()
         thinking.caption("Thinking...")
+        agent_result: AgentRunResult | None = None
         try:
-            if use_rag:
+            # Step 9: Select the agent before the existing Session 3 RAG/chat paths.
+            if agent_mode:
+                agent_result = run_agent(history, prompt)
+                chunks, search_question = [], None
+                reply = agent_result.answer
+                if agent_result.status == "provider_error":
+                    st.error(f"Agent provider error: {agent_result.error}")
+                elif agent_result.status == "step_limit":
+                    st.warning(agent_result.error)
+                elif agent_result.status == "invalid_response":
+                    st.error(agent_result.error)
+                if reply:
+                    st.markdown(reply)
+            elif use_rag:
                 rag_answer = ask_question(
                     to_chat_history(history), prompt, top_k=top_k, temperature=temperature
                 )
@@ -136,7 +166,8 @@ def run_chat_turn(prompt: str) -> None:
             else:
                 tokens = chat_stream(st.session_state.messages, temperature=temperature)
                 chunks, search_question = [], None
-            reply = st.write_stream(stream_once_ready(tokens, thinking.empty))
+            if agent_result is None:
+                reply = st.write_stream(stream_once_ready(tokens, thinking.empty))
         except ValueError as exc:
             st.error(str(exc))
             st.session_state.messages.pop()
@@ -157,9 +188,21 @@ def run_chat_turn(prompt: str) -> None:
             "top_k": top_k,
             "temperature": temperature,
         }
-        render_answer_extras(message, key_prefix="latest")
-        if show_trace:
-            render_trace_panel(message)
+        if agent_result is not None:
+            message.update(
+                {
+                    "agent_status": agent_result.status,
+                    "agent_error": agent_result.error,
+                    "agent_trace": agent_result.trace,
+                }
+            )
+        if agent_result is not None:
+            if show_trace:
+                render_agent_trace_panel(message)
+        else:
+            render_answer_extras(message, key_prefix="latest")
+            if show_trace:
+                render_trace_panel(message)
     st.session_state.messages.append(message)
 
 
@@ -189,6 +232,7 @@ with st.sidebar:
         st.caption(f"Embedding model: `{EMBEDDING_MODEL}`")
         temperature = st.slider("Temperature", 0.0, 1.5, 0.3, 0.1)
         top_k = st.slider("Top-k chunks", 1, 8, DEFAULT_TOP_K)
+        agent_mode = st.toggle("Agent mode (Session 4)", value=False)
         use_rag = st.toggle("Answer from my documents (RAG)", value=True)
         chunking_strategy = st.selectbox(
             "Chunking strategy",
@@ -264,7 +308,9 @@ prompt = st.chat_input("Ask about your documents…") or st.session_state.pop("q
 
 with chat_column:
     if prompt:
-        if use_rag and not sources:
+        if agent_mode:
+            run_chat_turn(prompt)
+        elif use_rag and not sources:
             st.warning("Add a document to the library first, or turn off Advanced > Answer from my documents.")
         else:
             run_chat_turn(prompt)

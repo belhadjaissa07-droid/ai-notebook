@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from typing import Any
 
 import streamlit as st
@@ -69,3 +70,30 @@ def render_trace_panel(message: dict[str, Any]) -> None:
             )
         st.markdown("**Prompt context** (`format_context` output):")
         st.code(format_context(message["chunks"]), language=None, wrap_lines=True)
+
+
+def render_agent_trace_panel(message: dict[str, Any]) -> None:
+    """Show model-turn decisions and each tool call's arguments, outcome, and duration."""
+    # Step 10: Present the agent's decisions and bounded tool results for debugging.
+    with st.expander("Developer trace — agent", expanded=False):
+        st.markdown(f"**Run status:** `{message['agent_status']}`")
+        if message.get("agent_error"):
+            st.caption(message["agent_error"])
+        for turn in message.get("agent_trace", []):
+            st.markdown(
+                f"**Model turn {turn.turn}:** `{turn.decision}` · "
+                f"{turn.duration_ms:.2f} ms"
+            )
+            for call in turn.tools:
+                with st.expander(
+                    f"{call.name} · {call.status} · {call.duration_ms:.2f} ms",
+                    expanded=False,
+                ):
+                    st.markdown("**Arguments**")
+                    st.json(call.arguments)
+                    st.markdown("**Result**")
+                    st.code(
+                        json.dumps(call.result, ensure_ascii=False, indent=2, default=str),
+                        language="json",
+                        wrap_lines=True,
+                    )
