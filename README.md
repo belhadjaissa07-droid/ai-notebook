@@ -77,6 +77,11 @@ The quiz and page-summary tools return evidence only; Gemini composes the final 
 from that evidence. Agent mode uses the multimodal PDF index, so create it before asking
 questions:
 
+The agent also loads two Session 4 Markdown skills from `src/agents/skills/`:
+`study_coach.md` guides evidence-backed study and quiz responses, while
+`document_summarization.md` guides page and document summaries. They instruct Gemini
+how to use the existing evidence tools; they are not separately callable tools.
+
 ```bash
 python src/rag/multimodal/0_make_sample_pdf.py
 python src/rag/multimodal/1_parse_pdf.py
