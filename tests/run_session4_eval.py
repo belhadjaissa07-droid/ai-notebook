@@ -17,7 +17,7 @@ QUESTIONS = Path(__file__).with_name("session4_eval_questions.json")
 
 
 def _evaluate(scenario: dict[str, Any]) -> dict[str, Any]:
-    # Step 11: Run each live case and compare its answer/status to the manifest.
+    # Step 12: Run each live case and compare its answer/status to the manifest.
     previous_limit = agent.MAX_AGENT_STEPS
     if "max_agent_steps" in scenario:
         agent.MAX_AGENT_STEPS = scenario["max_agent_steps"]
