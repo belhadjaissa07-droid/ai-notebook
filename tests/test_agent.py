@@ -53,7 +53,7 @@ def test_truncate_payload_respects_budget_and_marks_preview():
     assert len(json.dumps(result, ensure_ascii=False)) <= 60
 
 
-# Agent steps 4-8: manual model loop, tool validation, evidence gate, and trace.
+# Agent steps 5-9: manual model loop, tool validation, evidence gate, and trace.
 def test_search_documents_validates_limits(monkeypatch):
     def retrieve(query, k):
         assert query == "topic" and k == 4
@@ -105,6 +105,20 @@ def test_tool_arguments_reject_unknown_and_wrong_types():
         tools.validate_tool_arguments("get_table", {"page": True})
     with pytest.raises(ValueError, match="Unknown tool"):
         tools.validate_tool_arguments("unknown", {})
+
+
+def test_agent_loads_separate_markdown_skills_into_system_prompt():
+    assert "Use this skill when the learner asks to study" in agent.AGENT_SYSTEM_PROMPT
+    assert "Use this skill when the learner asks for a page or document summary" in (
+        agent.AGENT_SYSTEM_PROMPT
+    )
+    assert "For quiz requests, `generate_quiz` returns evidence" in agent.AGENT_SYSTEM_PROMPT
+    assert "call `summarize_page` to collect its text chunks" in agent.AGENT_SYSTEM_PROMPT
+    assert set(agent.SKILL_INSTRUCTIONS) == {
+        "study_coach",
+        "document_summarization",
+    }
+    assert set(agent.TOOL_IMPLS).isdisjoint(agent.SKILL_INSTRUCTIONS)
 
 
 def test_get_table_and_describe_figure_read_matching_page(tmp_path, monkeypatch):

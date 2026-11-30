@@ -177,7 +177,6 @@ def generate_quiz(
         raise ValueError("topic must not be empty")
     if not 1 <= number_of_questions <= MAX_QUIZ_QUESTIONS:
         raise ValueError(f"number_of_questions must be between 1 and {MAX_QUIZ_QUESTIONS}")
-
     hits = [
         hit
         for hit in rag.retrieve(topic, k=4)
@@ -221,7 +220,7 @@ _TOOL_DESCRIPTIONS = {
     "summarize_page": "Retrieve page text, tables, figures, and chunks for a grounded summary.",
 }
 
-# Step 2: Register the document wrappers as executable LangChain StructuredTools.
+# Step 2: Register evidence wrappers as executable LangChain StructuredTools.
 TOOL_IMPLS = {
     name: StructuredTool.from_function(
         func=function,
