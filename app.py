@@ -144,7 +144,7 @@ def run_chat_turn(prompt: str) -> None:
         thinking.caption("Thinking...")
         agent_result: AgentRunResult | None = None
         try:
-            # Step 9: Select the agent before the existing Session 3 RAG/chat paths.
+            # Step 10: Select the agent before the existing Session 3 RAG/chat paths.
             if agent_mode:
                 agent_result = run_agent(history, prompt)
                 chunks, search_question = [], None

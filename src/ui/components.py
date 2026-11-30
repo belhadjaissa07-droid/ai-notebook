@@ -74,7 +74,7 @@ def render_trace_panel(message: dict[str, Any]) -> None:
 
 def render_agent_trace_panel(message: dict[str, Any]) -> None:
     """Show model-turn decisions and each tool call's arguments, outcome, and duration."""
-    # Step 10: Present the agent's decisions and bounded tool results for debugging.
+    # Step 11: Present the agent's decisions and bounded tool results for debugging.
     with st.expander("Developer trace — agent", expanded=False):
         st.markdown(f"**Run status:** `{message['agent_status']}`")
         if message.get("agent_error"):
