@@ -2,6 +2,8 @@
 
 The one idea: SEARCH the summary, SEND the original.
 """
+from __future__ import annotations
+
 import json
 import re
 from functools import cache

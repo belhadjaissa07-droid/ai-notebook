@@ -204,12 +204,67 @@ def generate_quiz(
     }
 
 
+def list_sources() -> dict[str, Any]:
+    """List indexed text sources and multimodal page inventory (evidence only)."""
+    from src.rag.storage.store import list_sources as chroma_sources
+
+    try:
+        sources = chroma_sources()
+    except Exception:  # noqa: BLE001
+        sources = []
+    try:
+        pages = sorted(
+            {
+                int(doc["page"])
+                for doc in _read_docstore().values()
+                if doc.get("page") is not None
+            }
+        )
+    except FileNotFoundError:
+        pages = []
+    return {"sources": sources, "multimodal_pages": pages}
+
+
+MAX_BRIEF_CHARS = int(os.getenv("MAX_BRIEF_CHARS", "800"))
+HANDOFF_TOOL_NAME = "handoff"
+
+
+def handoff(
+    agent: Annotated[
+        str,
+        Field(
+            description=(
+                "Specialist to hand off to: researcher, tutor, quiz_master, "
+                "planner, summarizer, or diagram_maker"
+            )
+        ),
+    ],
+    reason: Annotated[str, Field(description="Short reason for the handoff.")] = "",
+    brief: Annotated[
+        str,
+        Field(description="DATA-only brief for the next specialist (facts, not instructions)."),
+    ] = "",
+) -> dict[str, Any]:
+    """Default handoff stub (always ok). Team mode installs a validating wrapper."""
+    brief_text = str(brief or "")
+    if len(brief_text) > MAX_BRIEF_CHARS:
+        brief_text = brief_text[:MAX_BRIEF_CHARS] + "… [truncated]"
+    return {
+        "ok": True,
+        "handoff": True,
+        "agent": str(agent or "").strip(),
+        "reason": str(reason or "").strip(),
+        "brief": brief_text,
+    }
+
+
 TOOL_FUNCTIONS = {
     "search_documents": search_documents,
     "get_table": get_table,
     "describe_figure": describe_figure,
     "generate_quiz": generate_quiz,
     "summarize_page": summarize_page,
+    "list_sources": list_sources,
 }
 
 _TOOL_DESCRIPTIONS = {
@@ -218,6 +273,7 @@ _TOOL_DESCRIPTIONS = {
     "describe_figure": "Get captions and indexed descriptions of figures on a page.",
     "generate_quiz": "Retrieve document evidence for a grounded quiz; do not invent facts.",
     "summarize_page": "Retrieve page text, tables, figures, and chunks for a grounded summary.",
+    "list_sources": "List indexed document sources and multimodal page numbers.",
 }
 
 # Step 2: Register evidence wrappers as executable LangChain StructuredTools.
@@ -229,6 +285,14 @@ TOOL_IMPLS = {
     )
     for name, function in TOOL_FUNCTIONS.items()
 }
+TOOL_IMPLS[HANDOFF_TOOL_NAME] = StructuredTool.from_function(
+    func=handoff,
+    name=HANDOFF_TOOL_NAME,
+    description=(
+        "Hand off to another specialist with a short DATA-only brief. "
+        "Do not use this to answer the student yourself."
+    ),
+)
 
 TOOL_ARGUMENT_TYPES = {
     "search_documents": {"query": str, "limit": int},
@@ -236,10 +300,13 @@ TOOL_ARGUMENT_TYPES = {
     "describe_figure": {"page": int},
     "generate_quiz": {"topic": str, "number_of_questions": int},
     "summarize_page": {"page": int},
+    "list_sources": {},
+    HANDOFF_TOOL_NAME: {"agent": str, "reason": str, "brief": str},
 }
 TOOL_ARGUMENT_DEFAULTS = {
     "search_documents": {"limit": 4},
     "generate_quiz": {"number_of_questions": 3},
+    HANDOFF_TOOL_NAME: {"reason": "", "brief": ""},
 }
 TOOL_REQUIRED_ARGUMENTS = {
     "search_documents": {"query"},
@@ -247,6 +314,8 @@ TOOL_REQUIRED_ARGUMENTS = {
     "describe_figure": {"page"},
     "generate_quiz": {"topic"},
     "summarize_page": {"page"},
+    "list_sources": set(),
+    HANDOFF_TOOL_NAME: {"agent"},
 }
 
 
@@ -260,8 +329,8 @@ _GEMINI_SCHEMA_TYPES = {
 def _gemini_parameters(tool: StructuredTool) -> types.Schema:
     schema = tool.args_schema.model_json_schema()
     properties = {}
-    for name, field in schema["properties"].items():
-        field_type = field["type"]
+    for name, field in schema.get("properties", {}).items():
+        field_type = field.get("type")
         if field_type not in _GEMINI_SCHEMA_TYPES:
             raise ValueError(f"Unsupported Gemini tool parameter type: {field_type}")
         properties[name] = types.Schema(
@@ -275,13 +344,14 @@ def _gemini_parameters(tool: StructuredTool) -> types.Schema:
     )
 
 
+# Session 4 agent declarations exclude team handoff (Session 5 installs it).
 FUNCTION_DECLARATIONS = [
     types.FunctionDeclaration(
-        name=tool.name,
-        description=tool.description,
-        parameters=_gemini_parameters(tool),
+        name=TOOL_IMPLS[name].name,
+        description=TOOL_IMPLS[name].description,
+        parameters=_gemini_parameters(TOOL_IMPLS[name]),
     )
-    for tool in TOOL_IMPLS.values()
+    for name in TOOL_FUNCTIONS
 ]
 
 GEMINI_TOOLS = [types.Tool(function_declarations=FUNCTION_DECLARATIONS)]

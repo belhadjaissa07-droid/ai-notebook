@@ -97,3 +97,29 @@ def render_agent_trace_panel(message: dict[str, Any]) -> None:
                         language="json",
                         wrap_lines=True,
                     )
+
+
+def render_team_trace_panel(message: dict[str, Any]) -> None:
+    """Show Session 5 LangGraph team steps (agent, decision, tool)."""
+    with st.expander("Developer trace — team (LangGraph)", expanded=False):
+        st.markdown(
+            f"**Team steps:** `{message.get('team_steps', 0)}` · "
+            f"stopped `{message.get('team_stopped', False)}` · "
+            f"had_evidence `{message.get('team_had_evidence', False)}`"
+        )
+        for row in message.get("team_trace") or []:
+            agent = row.get("agent") or "?"
+            decision = row.get("decision") or "?"
+            tool = row.get("tool")
+            ms = row.get("ms")
+            header = f"**{agent}** · `{decision}`"
+            if tool:
+                header += f" · `{tool}`"
+            if ms is not None:
+                header += f" · {ms} ms"
+            st.markdown(header)
+            if row.get("args") is not None:
+                st.json(row.get("args"))
+            summary = row.get("result_summary")
+            if summary:
+                st.caption(str(summary)[:500])

@@ -13,6 +13,7 @@ A Streamlit Study Tutor that answers from **your documents** with RAG
 - Source chips open a preview of the exact chunk the answer used
 - Developer trace shows the search question, the retrieved chunks and the prompt context
 - Session 4: optional tool-using agent mode with LangChain tools, grounded answers, safety limits, and a developer trace
+- Session 5: **Team mode** — LangGraph orchestrator + specialists (LangChain tool-calling), fixed handoff table, team trace
 
 - Session 3:Multimodal RAG improves performance by using diverse data sources, enabling better understanding and more accurate responses.
 
@@ -51,7 +52,9 @@ src/ui/components.py    Source chips, preview pane, developer trace
 src/ui/helpers.py       Small pure UI helpers (unit tested)
 src/agents/
   agent.py              Session 4: manual Gemini loop with safety and tracing
-  tools.py              Session 4: LangChain document tools and Gemini schemas
+  tools.py              Session 4–5: LangChain document tools + team handoff
+  team/                 Session 5: LangGraph team (prompts, specialists, graph)
+docs/session-5.md       Learner guide for the multi-agent team
 src/rag/
   1_ingestion_pipeline.py                Step 1  load_documents (uploaded files), split_documents, create_vector_store
   2_retrieval_pipeline.py                Step 2  retrieve
