@@ -17,8 +17,12 @@ numpy>=1.26
 sentence-transformers>=3.0   # OPTIONAL: only for step 3 and --with-clip / --clip (pulls in torch)
 
 # Session 5 — multi-agent team (LangChain + LangGraph)
-langchain>=0.3
-langgraph>=0.2
+langchain>=1.0              # 1.x: create_agent + middleware (used by mcp_team)
+langgraph>=1.0              # 1.x: Command, Runtime context, Overwrite
+
+# Advanced team — MCP tools + LangGraph orchestration (src/agents/mcp_team)
+mcp>=1.20                   # MCP server (FastMCP) + client
+langchain-mcp-adapters>=0.2 # MCP tools → LangChain tools
 
 # Tests
 pytest>=8.0.0
